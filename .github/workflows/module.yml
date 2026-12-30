@@ -1,0 +1,38 @@
+name: Module
+on:
+  workflow_call:
+    inputs:
+      tck:
+        type: boolean
+        required: true
+      tck-blocking:
+        type: boolean
+        required: true
+      e2e:
+        type: string
+        required: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: 'true'
+
+  # fails on purpose
+  tck:
+    if: inputs.tck
+    continue-on-error: ${{ !inputs.tck-blocking }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: 'false'
+
+  # no name: GitHub appends the matrix value, and a skipped job stays "e2e"
+  e2e:
+    if: inputs.e2e != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        runtime: ${{ fromJSON(inputs.e2e) }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: 'true'

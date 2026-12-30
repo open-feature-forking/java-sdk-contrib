@@ -1,0 +1,36 @@
+# experiment: a blocking tck fails in one module of two; the call must fail. Verdict should be green.
+name: Blocking
+on:
+  pull_request:
+    branches:
+      - 'feat/provider-tck*'
+
+permissions:
+  contents: read
+
+jobs:
+  module:
+    name: ${{ matrix.module.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        module:
+          - { name: blocking, tck: true }
+          - { name: green, tck: false }
+    uses: ./.github/workflows/module.yml
+    with:
+      tck: ${{ matrix.module.tck }}
+      tck-blocking: true
+      e2e: '[]'
+
+  verdict:
+    name: Verdict (blocking)
+    if: always()
+    needs: module
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          MODULE: ${{ needs.module.result }}
+        run: |
+          echo "module=$MODULE (want failure)"
+          test "$MODULE" = failure
